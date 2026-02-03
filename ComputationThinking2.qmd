@@ -1,0 +1,287 @@
+---
+title: "Computational Thinking 2"
+format: pdf
+editor: visual
+---
+
+```{r}
+#reading in the neccesary packages
+library(tidyverse)
+library(here)
+```
+
+# 1. Conditionals
+
+## 1.1 if else statements
+
+```{r}
+x <- 5
+
+# Check if the value of x is greater than 10
+if(x > 10)
+{ 
+  # Paste takes the value stored in x and combines that with a character string
+  print(paste(x, "is greater than 10")) 
+} else
+{ 
+  print(paste(x, "is less than or equal to 10")) 
+}
+```
+
+### Q1.1: Modify the value of x
+
+```{r}
+x <- 11
+
+#check if value of x is greater than 10
+if(x>10)
+{print(paste(x, "is greater than 10"))
+  } else
+  {
+    print(paste(x, "is less than or equal to 10"))
+    }
+```
+
+Output of the statement is: "11 is greater than 10"
+
+### Using `traceback()` for errors
+
+```{r eval = FALSE}
+x <- "five"
+
+# Check if the value of x is greater than 10
+if(x > 10)
+{ 
+  # If x is > 10, multiple x by 2
+  print(x*2)
+} else
+{ 
+  # If x is not > 10, divide x by 2  
+  print(x/2) 
+}
+```
+
+```{r eval = FALSE, echo = FALSE}
+traceback()
+```
+
+### Adding another condition
+
+```{r}
+# define a variable
+x <- 11
+
+# check the value of x using nested if-else statements
+if (x < 10) {
+  # if x is less than 10
+  print("x is less than 10")
+} else {
+  # if x is exactly equal to 10
+  if (x == 10) {
+    print("x is 10!!!")
+  } else {
+    # if x is greater than 10
+    print("x is greater than 10")
+  }
+}
+```
+
+```{r}
+vec <- c(9, 10, 11, 12)
+```
+
+```{r}
+# For 1 through the length of the vector "vec" 
+for (i in 1:length(vec)) {
+  
+  # check the value of using nested if-else statements
+  if (vec[i] < 10) {
+    # if the element is less than 10
+    print("value is less than 10")
+  } else {
+    # if the element is exactly equal to 10
+    if (vec[i] == 10) {
+      # if the element equals 10
+      print("value is 10!!!")
+    } else {
+      # if the element is greater than 10
+      print("value is greater than 10")
+    }
+  }
+  
+}
+```
+
+### Q1.2: Create a new for loop + if else statement
+
+```{r}
+y <- c(-2, 42, 0, 10)
+
+for (value in y) {
+  if (value < 0){
+    print(paste(value, "is negative"))
+  } else if (value > 0){
+    print(paste(value, "is positive"))
+  } else {
+        print(paste(value, "is equal to zero"))
+  }
+}
+```
+
+## 1.2 `case_when()` and pikas
+
+```{r}
+#loading in neccesary packages
+library(lterdatasampler)
+library(tidyverse)
+```
+
+### Q1.3: How do the researchers measure pika stress?
+
+Researchers measured stress by observing the amount of glucocorticoid metabolite present in pika feces. The stress variable is know as "concentration_pg_m" and the units are picogram GCM per gram dry pika feces.
+
+### Q1.4: What does a row represent in this data?
+
+Each row within the data represents a fecal sample with all of the variables that go along with it.
+
+### Categorize stress
+
+```{r}
+# Make a histogram
+nwt_pikas %>% 
+  ggplot(aes(x = concentration_pg_g)) +
+  # Add the histogram geom, which only needs an x-axis
+  # Choose a binwidth of 500 picogram GCM/gram
+  geom_histogram(binwidth = 500,
+                 fill = "white",
+                 color = "black")
+```
+
+```{r}
+# Make a scatterplot with jittered points
+nwt_pikas %>% 
+  # We're adding a little placeholder axis just so we can see the point distribution
+  ggplot(aes(x ="Placeholder", 
+             y = concentration_pg_g)) +
+  # Add the geom_jitter geom
+  geom_jitter(width = 0.1)
+```
+
+```{r}
+nwt_pikas_categ <- nwt_pikas %>% 
+  # Call the new column stress_category
+  mutate(stress_category = case_when(
+    # When the value is > 5000, make the new column's value "Stressed!!!!"
+    concentration_pg_g > 5000 ~ "Stressed!!!!!!",
+    # Otherwise, make the new column's value "Chill"
+    .default = "Chill"
+  ))
+
+nwt_pikas_categ
+
+# Check out the first 6 rows, but remove the utm columns just for visibility
+head(nwt_pikas_categ %>% select(-c(utm_easting, utm_northing)))
+```
+
+### Q1.5: Remake the scatterplot, but color the points by the new stress category
+
+```{r}
+# Make a scatterplot with jittered points
+nwt_pikas_categ %>% 
+  # We're adding a little placeholder axis just so we can see the point distribution
+  ggplot(aes(x ="Placeholder", 
+             y = concentration_pg_g,
+             color = stress_category)) +
+  # Add the geom_jitter geom
+  geom_jitter(width = 0.1)
+```
+
+```{r}
+nwt_pikas_categ2 <- nwt_pikas_categ %>% 
+  # Create a new column called month
+  # then, extract the month from the date using the month() function
+  mutate(month = month(date)) %>% 
+  # Lastly, relocate the month column after the date column so it's more easily visible to us
+  relocate(month, .after = date)
+
+head(nwt_pikas_categ2)
+```
+
+```{r}
+nwt_pikas_summerstress <- nwt_pikas_categ2 %>% 
+  mutate(summer_stress_category = case_when(
+    (month == 6 | month == 7) & concentration_pg_g > 5000 ~ "Early summer stress",
+    (month == 6 | month == 7) & concentration_pg_g <= 5000 ~ "Early summer chill",
+    (month == 8 | month == 9) & concentration_pg_g > 5000 ~ "Late summer stress",
+    (month == 8 | month == 9) & concentration_pg_g <= 5000 ~ "Late summer chill",
+    .default = "NA"
+  ))
+
+head(nwt_pikas_summerstress)
+```
+
+```{r}
+# Make a scatterplot with jittered points
+nwt_pikas_summerstress %>% 
+  # We're adding a little placeholder axis just so we can see the point distribution
+  ggplot(aes(x = month, 
+             y = concentration_pg_g,
+             color = summer_stress_category)) +
+  # Add the geom_jitter geom
+  geom_jitter(width = 0.1)
+```
+
+# 2. DIY a for loop and an if else statement / case when
+
+### Q2.1 What dataset are you using?
+
+We are using the KNZ Bison dataset.
+
+```{r}
+library(lterdatasampler)
+knz_bison
+```
+
+### Q2.2 Write a couple sentences describing what you want to do with the for loop
+
+We want to look at the sex ratio of bison observations in 1994. The for loop would tell us how many females and males we have by creating a new column with the total counts and reading it out to us at the end.
+
+```{r}
+
+female_count <- 0 #defines the two variables that will exist for the counts (same for males)
+male_count <- 0
+
+knz_bison_1994_sex <- knz_bison_1994 |>
+  filter(rec_year == 1994) #this isolates our data for the year 1994
+for (i in 1:length(knz_bison_1994_clean$rec_year)) {
+  if (knz_bison_1994$animal_sex[i] == "F") { 
+    female_count <- female_count + 1 #this is to add up the count of females where if the 
+    #observation has a F, it will add 1 to the count
+  } else {
+    if (knz_bison_1994$animal_sex[i] == "M"){
+      male_count <- male_count + 1 #does the same but for males
+    }
+  }
+}
+```
+
+### Q2.4 Write a couple sentences describing what you want to do with the if else/case_when
+
+We want to see if females tend to be larger than average compared to males in 1994. We will use the case when to differentiate weight classes.
+
+### Q2.5 Apply an if else or case_when to this dataset
+
+```{r}
+knz_bison_1994_weight <- knz_bison_1994 |>
+  #we are creating a new column called weight class to add our new groups
+  mutate(weight_class = case_when(
+    # lines below groups all bison by their sex and weight, described as below or above average
+    (animal_sex == "F") & animal_weight <= 995 ~ "Below Average",   
+    (animal_sex == "F") & animal_weight > 995 ~ "Above Average",
+    (animal_sex == "M") & animal_weight <= 1600 ~ "Below Average",
+    (animal_sex == "M") & animal_weight > 1600 ~ "Above Average",
+    .default = "NA"
+  ))
+
+head(knz_bison_1994_weight)
+```
